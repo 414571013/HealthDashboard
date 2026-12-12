@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>個人健康數值與作息視覺化儀表板</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body class="min-h-screen py-8 px-4 sm:px-6 lg:px-8">
+  <div class="max-w-7xl mx-auto space-y-6">
+
+    <!-- 頂部導覽列 -->
+    <header class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <h1 class="text-2xl font-bold tracking-tight text-slate-900">個人健康數值與作息視覺化儀表板</h1>
+        <span class="px-2.5 py-0.5 text-xs font-medium bg-slate-100 text-slate-500 border border-slate-200 rounded-md">
+          極簡健康管理
+        </span>
+      </div>
+      <div class="flex items-center gap-2.5">
+        <button id="btnLoadSample" class="px-3.5 py-2 text-sm font-medium text-[#4E8A96] bg-white border border-[#4E8A96]/40 rounded-lg hover:bg-teal-50 transition">
+          載入 7 天範例資料
+        </button>
+        <button id="btnClearAll" class="px-3.5 py-2 text-sm font-medium text-slate-600 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 transition">
+          清空所有資料
+        </button>
+      </div>
+    </header>
+
+    <!-- 第一層：4 張最新健康指標摘要卡片 -->
+    <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div class="card p-5">
+        <div class="flex items-center justify-between mb-2">
+          <span class="text-sm font-medium text-slate-500">睡眠時數</span>
+          <span id="badgeSleep" class="px-2.5 py-0.5 text-xs font-medium rounded-full bg-slate-100 text-slate-500">尚無資料</span>
+        </div>
+        <div class="flex items-baseline gap-1.5">
+          <span id="valSleep" class="text-3xl font-bold text-slate-900">--</span>
+          <span class="text-sm text-slate-500">hr</span>
+        </div>
+        <p class="text-xs text-slate-400 mt-1.5">建議目標 7–8 小時</p>
+      </div>
+
+      <div class="card p-5">
+        <div class="flex items-center justify-between mb-2">
+          <span class="text-sm font-medium text-slate-500">飲水量</span>
+          <span id="badgeWater" class="px-2.5 py-0.5 text-xs font-medium rounded-full bg-slate-100 text-slate-500">尚無資料</span>
+        </div>
+        <div class="flex items-baseline gap-1.5">
+          <span id="valWater" class="text-3xl font-bold text-slate-900">--</span>
+          <span class="text-sm text-slate-500">ml</span>
+        </div>
+        <p class="text-xs text-slate-400 mt-1.5">建議目標 2,000 ml</p>
+      </div>
+
+      <div class="card p-5">
+        <div class="flex items-center justify-between mb-2">
+          <span class="text-sm font-medium text-slate-500">今日步數</span>
+          <span id="badgeSteps" class="px-2.5 py-0.5 text-xs font-medium rounded-full bg-slate-100 text-slate-500">尚無資料</span>
+        </div>
+        <div class="flex items-baseline gap-1.5">
+          <span id="valSteps" class="text-3xl font-bold text-slate-900">--</span>
+          <span class="text-sm text-slate-500">步</span>
+        </div>
+        <p class="text-xs text-slate-400 mt-1.5">建議目標 8,000 步</p>
+      </div>
+
+      <div class="card p-5">
+        <div class="flex items-center justify-between mb-2">
+          <span class="text-sm font-medium text-slate-500">血壓紀錄</span>
+          <span id="badgeBp" class="px-2.5 py-0.5 text-xs font-medium rounded-full bg-slate-100 text-slate-500">尚無資料</span>
+        </div>
+        <div class="flex items-baseline gap-1.5">
+          <span id="valBp" class="text-3xl font-bold text-slate-900">-- / --</span>
+          <span class="text-sm text-slate-500">mmHg</span>
+        </div>
+        <p class="text-xs text-slate-400 mt-1.5">正常範圍 &lt; 120 / 80</p>
+      </div>
+    </section>
+
+    <!-- 第二層：單列緊湊型快速輸入表單 -->
+    <section class="card p-5">
+      <h2 class="text-sm font-bold text-slate-800 mb-3.5">快速新增今日紀錄</h2>
+      <form id="recordForm" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-7 gap-3 items-end">
+        <div>
+          <label class="block text-xs font-medium text-slate-500 mb-1">日期</label>
+          <input type="date" id="inDate" required class="input-field" />
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-500 mb-1">睡眠時數 (hr)</label>
+          <input type="number" id="inSleep" step="0.5" min="0" max="24" placeholder="7.5" required class="input-field" />
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-500 mb-1">飲水量 (ml)</label>
+          <input type="number" id="inWater" step="50" min="0" max="10000" placeholder="2000" required class="input-field" />
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-500 mb-1">今日步數 (步)</label>
+          <input type="number" id="inSteps" step="100" min="0" max="100000" placeholder="8000" required class="input-field" />
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-500 mb-1">收縮壓 (mmHg)</label>
+          <input type="number" id="inSys" min="50" max="250" placeholder="118" required class="input-field" />
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-500 mb-1">舒張壓 (mmHg)</label>
+          <input type="number" id="inDia" min="30" max="160" placeholder="76" required class="input-field" />
+        </div>
+        <div>
+          <button type="submit" class="btn-primary w-full py-2 px-4 text-sm font-medium rounded-lg shadow-sm">
+            ＋ 儲存今日紀錄
+          </button>
+        </div>
+      </form>
+    </section>
+
+    <!-- 第三層：左右並排視覺化圖表 -->
+    <section class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div class="card p-5">
+        <div class="flex items-center justify-between mb-4">
+          <h2 class="text-sm font-bold text-slate-800">近 7 日睡眠與血壓趨勢</h2>
+          <span class="text-xs text-slate-400">左軸：睡眠 (hr) / 右軸：血壓 (mmHg)</span>
+        </div>
+        <div class="h-64">
+          <canvas id="trendChart"></canvas>
+        </div>
+      </div>
+
+      <div class="card p-5">
+        <div class="flex items-center justify-between mb-4">
+          <h2 class="text-sm font-bold text-slate-800">近 7 日飲水量達標分析</h2>
+          <span class="text-xs text-slate-400">每日目標基準：2,000 ml</span>
+        </div>
+        <div class="h-64">
+          <canvas id="waterChart"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- 第四層：歷史紀錄明細表 -->
+    <section class="card overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+        <h2 id="tableTitle" class="text-sm font-bold text-slate-800">歷史紀錄明細（共 0 筆）</h2>
+        <span class="text-xs text-slate-400">資料自動儲存於本機瀏覽器</span>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse">
+          <thead>
+            <tr class="bg-slate-50/70 text-xs font-medium text-slate-500 border-b border-slate-200">
+              <th class="py-3 px-5">日期</th>
+              <th class="py-3 px-5">睡眠時數</th>
+              <th class="py-3 px-5">飲水量</th>
+              <th class="py-3 px-5">今日步數</th>
+              <th class="py-3 px-5">血壓 (收縮/舒張)</th>
+              <th class="py-3 px-5">健康狀態評估</th>
+              <th class="py-3 px-5 text-right">操作</th>
+            </tr>
+          </thead>
+          <tbody id="historyBody" class="divide-y divide-slate-100 text-sm text-slate-700"></tbody>
+        </table>
+      </div>
+    </section>
+
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
